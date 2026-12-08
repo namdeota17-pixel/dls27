@@ -1,0 +1,36 @@
+name: Build DLS27 iOS Dylib
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile DLS27Mod.dylib (arm64)
+        run: |
+          mkdir -p build
+          xcrun --sdk iphoneos clang++ \
+            -arch arm64 \
+            -miphoneos-version-min=14.0 \
+            -std=c++20 \
+            -ObjC++ \
+            -fobjc-arc \
+            -dynamiclib \
+            -O2 \
+            -framework UIKit \
+            -framework Foundation \
+            -install_name @executable_path/Frameworks/DLS27Mod.dylib \
+            src/ModMenu.mm \
+            -o build/DLS27Mod.dylib
+          lipo -info build/DLS27Mod.dylib
+
+      - name: Upload Dylib Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DLS27Mod-dylib
+          path: build/DLS27Mod.dylib
