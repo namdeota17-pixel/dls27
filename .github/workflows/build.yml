@@ -1,4 +1,4 @@
-name: Build DLS27 iOS Dylib
+name: Build DLS27 iOS Dylib (Linux Cross)
 
 on:
   push:
@@ -7,27 +7,30 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Compile DLS27Mod.dylib (arm64)
+      - name: Install LLVM & LLD cross-compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld
+
+      - name: Compile DLS27Mod.dylib (arm64 Mach-O)
         run: |
           mkdir -p build
-          xcrun --sdk iphoneos clang++ \
-            -arch arm64 \
-            -miphoneos-version-min=14.0 \
+          clang++ \
+            -target arm64-apple-ios14.0 \
             -std=c++20 \
-            -ObjC++ \
-            -fobjc-arc \
-            -dynamiclib \
             -O2 \
-            -framework UIKit \
-            -framework Foundation \
-            -install_name @executable_path/Frameworks/DLS27Mod.dylib \
-            src/ModMenu.mm \
+            -fPIC \
+            -shared \
+            -Wl,-dylib \
+            -Wl,-install_name,@executable_path/Frameworks/DLS27Mod.dylib \
+            -Wl,-undefined,dynamic_lookup \
+            src/ModMenuCore.cpp \
             -o build/DLS27Mod.dylib
-          lipo -info build/DLS27Mod.dylib
+          file build/DLS27Mod.dylib
 
       - name: Upload Dylib Artifact
         uses: actions/upload-artifact@v4
